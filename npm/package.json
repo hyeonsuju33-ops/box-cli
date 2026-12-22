@@ -4,6 +4,7 @@
   "description": "box CLI and MCP server: iOS and macOS app builds and tests for your coding agent, from any machine. The binaries ship inside this package.",
   "mcpName": "io.github.Xeno-CI/box",
   "bin": {
+    "xenobox": "bin/box.js",
     "box": "bin/box.js"
   },
   "files": [
@@ -30,10 +31,10 @@
   "homepage": "https://xenobox.dev",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Xeno-CI/box-cli.git",
+    "url": "git+https://github.com/xenobox-dev/box-cli.git",
     "directory": "npm"
   },
-  "bugs": "https://github.com/Xeno-CI/box-cli/issues",
+  "bugs": "https://github.com/xenobox-dev/box-cli/issues",
   "license": "MIT",
   "author": "IDEALAB (https://xenobox.dev)",
   "publishConfig": {
