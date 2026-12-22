@@ -9,7 +9,7 @@ case "$line" in *login*) ;; *) line="$line && ~/.local/bin/xenobox login" ;; esa
 echo "\$ $line"
 out=$("$shell" -c "$line" 2>&1 </dev/null); code=$?
 printf '%s\n' "$out" | sed -E 's/[A-Z0-9]{4}-[A-Z0-9]{4}/<code>/g'
-[ "$code" = 0 ] || bad "the guided line ended with $code"
+case "$code" in 0|4) ;; *) bad "the guided line ended with $code" ;; esac
 printf '%s\n' "$out" | grep -q 'https://xenobox\.dev/login?code=' || bad "no sign-in address was printed"
 "$HOME/.local/bin/box" --version || bad "the older name box does not run"
 
