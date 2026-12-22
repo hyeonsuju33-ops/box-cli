@@ -5,8 +5,13 @@ on:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
+      promote:
+        description: move the npm latest tag to version, which must be the one on next; publishes nothing
+        type: boolean
+        required: false
+        default: false
       version:
-        description: box version already under xenobox.dev/download to publish by hand; empty runs the automatic release
+        description: version to promote, or a box version already under xenobox.dev/download to publish by hand; empty without promote runs the automatic release
         required: false
       tag:
         description: npm dist-tag for a hand publish (next or latest)
@@ -59,6 +64,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - id: p
         env:
+          PROMOTE: ${{ inputs.promote }}
           HAND_VERSION: ${{ inputs.version }}
           HAND_TAG: ${{ inputs.tag }}
           HAND_SOURCE: ${{ inputs.source }}
@@ -68,9 +74,16 @@ jobs:
         run: |
           set -euo pipefail
           out() { echo "$1=$2" | tee -a "$GITHUB_OUTPUT"; }
+          if [ "$PROMOTE" = true ]; then
+            [[ "$HAND_VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "promote needs a version like 1.2.3, got ${HAND_VERSION@Q}"; exit 2; }
+            [ "$HAND_TAG" = latest ] || { echo "promote only moves latest, got tag ${HAND_TAG@Q}"; exit 2; }
+            [ -z "$HAND_SOURCE$DRY_REF" ] || { echo "promote takes no source or dry_ref"; exit 2; }
+            out action promote; out version "$HAND_VERSION"; out tag latest; exit 0
+          fi
           if [ -n "$HAND_VERSION" ]; then
-            echo "$HAND_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.-]+)?$' || { echo "bad version: $HAND_VERSION"; exit 2; }
-            echo "$HAND_TAG" | grep -Eq '^(latest|next)$' || { echo "tag must be latest or next: $HAND_TAG"; exit 2; }
+            [[ "$HAND_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.+-][0-9A-Za-z.-]+)?$ ]] || { echo "bad version: ${HAND_VERSION@Q}"; exit 2; }
+            [[ "$HAND_TAG" =~ ^(latest|next)$ ]] || { echo "tag must be latest or next: ${HAND_TAG@Q}"; exit 2; }
+            [[ "$HAND_SOURCE" != *$'\n'* ]] || { echo "source must be one line"; exit 2; }
             out action hand; out version "$HAND_VERSION"; out tag "$HAND_TAG"; out source "$HAND_SOURCE"; exit 0
           fi
           src() { p="$1"; shift; GH_TOKEN="$SRC_TOKEN" gh api "repos/$SRC_REPO/$p" "$@"; }
@@ -100,7 +113,7 @@ jobs:
               state=$(src "compare/$next_src...$prod" --jq .status)
               echo "production $prod vs next $next source $next_src: $state"
               if [ "$state" = ahead ] || [ "$state" = identical ]; then
-                echo "production runs the source of next $next: shared/ops/deploy/box-latest.sh $next (moves npm latest and xenobox.dev/download/latest together)" | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "production runs the source of next $next: gh workflow run publish-npm.yml -R $GITHUB_REPOSITORY -f promote=true -f version=$next (moves npm latest only, not xenobox.dev/download/latest)" | tee -a "$GITHUB_STEP_SUMMARY"
               fi
             else
               echo "next $next: source ${next_src:-unknown}, production ${prod:-unknown}; latest stays $latest"
@@ -214,7 +227,7 @@ jobs:
 
   publish:
     needs: [plan, build]
-    if: ${{ !cancelled() && (needs.plan.outputs.action == 'hand' || (needs.plan.outputs.action == 'build' && needs.build.result == 'success')) }}
+    if: ${{ !cancelled() && (needs.plan.outputs.action == 'hand' || needs.plan.outputs.action == 'promote' || (needs.plan.outputs.action == 'build' && needs.build.result == 'success')) }}
     runs-on: ubuntu-latest
     env:
       ACTION: ${{ needs.plan.outputs.action }}
@@ -243,10 +256,12 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$obj" >/dev/null
           echo "TAGGED=v$VERSION source $SHA"
       - name: Put the release binaries into the package
+        if: env.ACTION != 'promote'
         run: |
           src="$SOURCE"; [ "$ACTION" = build ] && src="$RUNNER_TEMP/dist"
           sh npm/prepare.sh "$VERSION" ${src:+"$src"}
       - name: Install the packed tarball with xenobox.dev unreachable
+        if: env.ACTION != 'promote'
         run: |
           set -euo pipefail
           (cd npm && npm pack --pack-destination "$RUNNER_TEMP")
@@ -260,6 +275,7 @@ jobs:
           sudo sed -i '/127.0.0.1 xenobox.dev api.xenobox.dev/d' /etc/hosts
           echo "INSTALLED=$got"
       - name: Publish
+        if: env.ACTION != 'promote'
         working-directory: npm
         run: |
           set -euo pipefail
@@ -268,6 +284,19 @@ jobs:
           else
             npm publish --access public --provenance --tag "$TAG"
           fi
+      - name: Move latest to the version on next
+        if: env.ACTION == 'promote'
+        run: |
+          set -euo pipefail
+          next=$(npm view @xenoci/box dist-tags.next --prefer-online)
+          latest=$(npm view @xenoci/box dist-tags.latest --prefer-online)
+          deprecated=$(npm view "@xenoci/box@$VERSION" deprecated --prefer-online)
+          echo "npm next $next, latest $latest; asked for $VERSION"
+          [ "$VERSION" = "$next" ] || { echo "$VERSION is not on next ($next); latest stays $latest"; exit 1; }
+          [ "$(printf '%s\n%s\n' "$latest" "$VERSION" | sort -V | tail -1)" = "$VERSION" ] || { echo "$VERSION is older than latest $latest"; exit 1; }
+          [ -z "$deprecated" ] || { echo "$VERSION is deprecated; latest stays $latest"; exit 1; }
+          npm dist-tag add "@xenoci/box@$VERSION" latest
+          echo "npm latest: $latest to $VERSION; xenobox.dev/download/latest is not moved by this workflow" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The tag names the version and a clean HOME runs it with npx
         run: |
           set -euo pipefail
@@ -294,7 +323,7 @@ jobs:
           npx_clean() {
             local spec=$1 cache=$2 got="" try
             for try in 1 2 3 4 5; do
-              rm -rf "$h/$cache"
+              rm -rf "${h:?}/$cache"
               got="$(cd "$h" && env -i PATH="$PATH" HOME="$h" npm_config_cache="$h/$cache" npx -y --prefer-online "$spec" --version 2>/dev/null | tail -1)" || true
               [ "${got##* }" = "$VERSION" ] && break
               echo "npx $spec try $try: '${got}', npm metadata may lag; again in 30 s" >&2
@@ -309,10 +338,10 @@ jobs:
           echo "NPX_TAG_$TAG=$got"
           [ "${got##* }" = "$VERSION" ]
           if [ "$TAG" = next ]; then
-            echo "@xenoci/box@$VERSION is on next (source $SHA). 운영 box 판 확인되면 latest 로: shared/ops/deploy/box-latest.sh $VERSION (npm latest 와 xenobox.dev/download/latest 를 같이 옮김)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "@xenoci/box@$VERSION is on next (source $SHA). Once production runs that source: gh workflow run publish-npm.yml -R $GITHUB_REPOSITORY -f promote=true -f version=$VERSION" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
       - name: Undo on failure
-        if: failure() && env.ACTION != 'hand'
+        if: failure() && env.ACTION == 'build'
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
