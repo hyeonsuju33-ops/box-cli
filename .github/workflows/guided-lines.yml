@@ -1,13 +1,7 @@
 name: Guided install lines
 
 on:
-  schedule:
-    - cron: '23 21 * * *'
   workflow_dispatch:
-  pull_request:
-    paths:
-      - check/**
-      - .github/workflows/guided-lines.yml
 
 permissions:
   contents: read
