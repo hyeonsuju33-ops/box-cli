@@ -1,6 +1,8 @@
 name: Guided install lines
 
 on:
+  schedule:
+    - cron: '23 21 * * *'
   workflow_dispatch:
 
 permissions:
@@ -8,7 +10,7 @@ permissions:
 
 jobs:
   lines:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, selfbuild-any]
     outputs:
       console: ${{ steps.read.outputs.console }}
       docsShell: ${{ steps.read.outputs.docsShell }}
@@ -16,6 +18,9 @@ jobs:
       commands: ${{ steps.read.outputs.commands }}
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
       - id: read
         run: node check/guided-lines.mjs
 
@@ -24,11 +29,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["own"]' || '["own","ubuntu-24.04-arm"]') }}
         user: [root, person]
         shell: [sh, bash, zsh]
         line: [console, docsShell]
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.os == 'own' && fromJSON('["self-hosted","Linux","X64","selfbuild-any"]') || matrix.os }}
     env:
       GUIDED_LINE: ${{ needs.lines.outputs[matrix.line] }}
       DOCS_COMMANDS: ${{ needs.lines.outputs.commands }}
@@ -43,6 +48,7 @@ jobs:
             exec runuser -u ${{ matrix.user }} -- sh -c "HOME=\$(getent passwd ${{ matrix.user }} | cut -d: -f6) sh /check/guided-lines.sh ${{ matrix.shell }}"'
 
   mac:
+    if: github.event_name == 'workflow_dispatch'
     needs: lines
     strategy:
       fail-fast: false
@@ -58,6 +64,7 @@ jobs:
       - run: sh check/guided-lines.sh zsh
 
   windows:
+    if: github.event_name == 'workflow_dispatch'
     needs: lines
     strategy:
       fail-fast: false
@@ -75,9 +82,9 @@ jobs:
           $ErrorActionPreference = 'Continue'
           $out = (cmd /c 'xenobox login --no-browser 2>&1') -join "`n"
           $code = $LASTEXITCODE
-          Write-Output ($out -replace '[A-Z0-9]{4}-[A-Z0-9]{4}', '<code>')
+          Write-Output ($out -replace '[A-Z0-9]{4}-[A-Z0-9]{4}', '<code>' -replace '(client_id|code_challenge|state)=[^&]*', '$1=<hidden>')
           if ($code -ne 0) { throw "xenobox login ended with $code" }
-          if ($out -notmatch 'https://xenobox\.dev/login\?code=') { throw 'no sign-in address was printed' }
+          if ($out -notmatch 'https://xenobox\.dev/(login\?code=|api/v1/oauth/authorize\?)') { throw 'no sign-in address was printed' }
           $missing = @($env:DOCS_COMMANDS -split "`n" | Where-Object { $_ } | Where-Object { cmd /c "xenobox $_ --help >nul 2>&1"; $LASTEXITCODE -ne 0 })
           if ($missing) { throw "the docs name commands the installed CLI does not have: $($missing -join ', ')" }
           exit 0
