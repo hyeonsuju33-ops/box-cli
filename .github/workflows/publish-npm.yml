@@ -211,9 +211,15 @@ jobs:
           sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" Cargo.toml
           awk -v v="$VERSION" '/^name = "box-cli"$/{print; getline; print "version = \"" v "\""; next} {print}' Cargo.lock > Cargo.lock.new && mv Cargo.lock.new Cargo.lock
           git -C "$GITHUB_WORKSPACE/src" diff --stat
-      - name: Build every platform (box/cli/build-release.sh)
+      - name: Build every platform (box/cli release builder)
         working-directory: src/box/cli
-        run: bash build-release.sh "$RUNNER_TEMP/dist"
+        run: |
+          set -euo pipefail
+          if [ -f examples/build-release.rs ]; then
+            cargo run --locked --example build-release -- "$RUNNER_TEMP/dist"
+          else
+            bash build-release.sh "$RUNNER_TEMP/dist"
+          fi
       - name: The built binary is this version
         run: |
           set -euo pipefail
