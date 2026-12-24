@@ -101,7 +101,7 @@ xenobox sandbox stop "$id"
 
 ## Pricing
 
-You pay after use, only for the Mac time your jobs take. Prices are at [docs.xenobox.dev/reference/pricing](https://docs.xenobox.dev/reference/pricing). An organization owner or admin manages billing at [xenobox.dev/usage](https://xenobox.dev/usage).
+You pay after use for Mac time, and for Sticky Disk storage above the free amount. Prices are at [docs.xenobox.dev/reference/pricing](https://docs.xenobox.dev/reference/pricing). An organization owner or admin manages billing at [xenobox.dev/usage](https://xenobox.dev/usage).
 
 ## Help
 
