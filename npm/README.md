@@ -22,7 +22,7 @@ runs-on: xenobox-macos-latest
 | `xenobox storage list`, `storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
 
-Upgrading from 0.2: `build`, `test`, `mcp` and the other commands that ran work on a Mac directly are gone. Use a GitHub Actions workflow or `xenobox sandbox`, or pin `@xenoci/box@0.2.18` to stay on the old version. See [Upgrading from 0.2](https://github.com/xenobox-dev/box-cli#upgrading-from-02).
+Upgrading from 0.2: `build`, `test`, `mcp` and the other commands that ran work on a Mac directly are gone. Use a GitHub Actions workflow or `xenobox sandbox`. See [Upgrading from 0.2](https://github.com/xenobox-dev/box-cli#upgrading-from-02).
 
 The package holds the binaries for Windows, Linux and macOS (x64 and arm64) with their SHA256SUMS. It has no install script and downloads nothing else. The package version is the CLI version.
 

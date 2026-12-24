@@ -108,7 +108,7 @@ xenobox sandbox stop "$id"
 - To run commands on a Mac before you push, use `xenobox sandbox`.
 - To see why a job failed, use `xenobox logs` instead of `why`.
 
-To stay on the old version, pin it with `npm install -g @xenoci/box@0.2.18`. In an MCP setting, change `@xenoci/box` to `@xenoci/box@0.2.18`; without a version, npx can pick 0.3.0, which has no `mcp` command. A pinned version gets no updates.
+If your coding agent has an MCP setting that runs `@xenoci/box mcp`, remove it. Use a GitHub Actions workflow or `xenobox sandbox` instead.
 
 ## Pricing
 
