@@ -1,93 +1,115 @@
-# box
+# XenoBox CLI
 
-[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/xeno-ci/box-cli)
-[![XenoBox MCP connector on Glama](https://glama.ai/mcp/connectors/dev.xenobox/xeno-box/badges/score.svg)](https://glama.ai/mcp/connectors/dev.xenobox/xeno-box)
+`xenobox` moves the macOS jobs of your GitHub Actions workflows to XenoBox Macs, shows why a job failed, and shows what it cost. GitHub Actions starts the jobs, so you do not need a Mac or Xcode on your own computer.
 
-**iOS and macOS app builds and tests for your coding agent, from any machine.** Claude Code, Codex, Cursor or any MCP client runs `box build`, `box test` or `box screenshot` from Windows, Linux or macOS; the job runs in Xcode on a real Mac, and the result comes back to the agent: compile errors as `file:line`, one line per test, screenshots, and a running app it can read, tap, type into and swipe.
+```yaml
+runs-on: xenobox-macos-latest
+```
 
-## Set up
+## Install
 
-The quickest way: paste this into your agent
-
-> Set up XenoBox with https://docs.xenobox.dev/setup
-
-Or pick your client:
-
-**Claude Code (plugin: skill + MCP tools)**
+Linux and macOS:
 
 ```sh
-claude plugin marketplace add Xeno-CI/box-cli
-claude plugin install box@xenoci
+curl -fsSL https://xenobox.dev/install.sh | sh
 ```
 
-**Codex (plugin: skill)**, with the box CLI installed (below):
+Windows (PowerShell):
+
+```powershell
+irm https://xenobox.dev/install.ps1 | iex
+```
+
+With Node 18 or later, on any of them:
 
 ```sh
-codex plugin marketplace add Xeno-CI/box-cli
-codex plugin add box@xenoci
+npm install -g @xenoci/box
 ```
 
-**Any MCP client** (Cursor, Claude Desktop, VS Code, Codex, ...), with Node 18+:
+There are builds for x64 and arm64.
 
-```json
-{
-  "mcpServers": {
-    "box": { "command": "npx", "args": ["-y", "@xenoci/box", "mcp"] }
-  }
-}
-```
+## First job
 
-**The CLI** (Windows, Linux and macOS, x64 and arm64):
+In a clone of a repository that belongs to a GitHub organization:
 
 ```sh
-npm install -g --prefix ~/.local @xenoci/box   # without Node: see https://docs.xenobox.dev/ios/install
-xenobox login    # GitHub sign-in
-box setup        # box notes in CLAUDE.md / AGENTS.md, the skill for Claude Code and Codex, a Cursor rule
+xenobox init
 ```
 
-**Just the skill** (Claude Code, Codex, Cursor, Gemini CLI, OpenCode and [more](https://skills.sh)):
+It signs you in with GitHub, changes the `macos-*` jobs in `.github/workflows` to `xenobox-macos-latest`, and checks that the [XenoBox GitHub App](https://github.com/apps/xenobox-dev/installations/new) can see the repository. Review the diff, commit it and push. To see the changes first, run `xenobox migrate --dry-run`.
+
+To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://docs.xenobox.dev/start.md).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `xenobox login`, `xenobox logout` | Sign in with GitHub, or end the sign-in on this computer |
+| `xenobox whoami` | Show who is signed in and the current organization |
+| `xenobox init` | Sign in if needed, then do what `migrate` does |
+| `xenobox migrate` | Change the macOS jobs, then check the GitHub App and the first job |
+| `xenobox jobs` | List recent jobs |
+| `xenobox logs [JOB]` | Show why a job failed and its log; without a job, the last failed one |
+| `xenobox usage` | Show jobs, minutes and cost by day |
+| `xenobox bill` | Show this month's bill; `xenobox bill history` lists past payments |
+| `xenobox status` | Show this month's total and whether jobs can start |
+| `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
+
+`xenobox <command> --help` lists the options. `--json` prints one JSON object.
+
+Exit codes: 0 ok, 1 some workflow files could not be read, 2 wrong usage or a problem on this computer, 3 the server, 4 not signed in. `sandbox run` exits with the exit code of your command, or 255 if it did not run.
+
+On a computer without a browser, `xenobox login --no-browser` prints a link to open somewhere else.
+
+## Sandbox
+
+A sandbox is a GitHub Actions job of your repository that stays open on a XenoBox Mac. Add `.github/workflows/xenobox-sandbox.yml` to the default branch, with your own setup steps in the middle:
+
+```yaml
+name: XenoBox Sandbox
+on:
+  workflow_dispatch:
+    inputs:
+      sandbox_id:
+        type: string
+        default: ""
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  sandbox:
+    runs-on: xenobox-macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xenobox-dev/begin-sandbox@v1
+        with:
+          sandbox_id: ${{ inputs.sandbox_id }}
+      - run: npm ci
+      - uses: xenobox-dev/run-sandbox@v1
+        if: always()
+```
 
 ```sh
-npx skills add Xeno-CI/box-cli
+id=$(xenobox sandbox start)
+xenobox sandbox run "$id" -- npm test
+xenobox sandbox ssh "$id"
+xenobox sandbox stop "$id"
 ```
 
-If the CLI is not installed yet, the skill tells your agent how to install it.
-
-Sign in with `box login` (or the MCP `login` tool), or set `BOX_API_KEY` as a secret in a cloud agent.
-
-## What your agent gets
-
-| MCP tool | CLI | What it does |
-|---|---|---|
-| `build` | `box build` | build for the simulator (`--device-build`: unsigned Release build) |
-| `test` | `box test` | build and run tests on a fresh simulator |
-| `screenshot` | `box screenshot` | launch the app and return a picture (dark mode, other languages, video, compare with the last run) |
-| `run` | `box run` | build and keep the app open |
-| `describe`, `tap`, `type`, `swipe`, `press_button`, `look` | `box ui ...` | use the running app like a person |
-| `debug` | `box debug` | launch under LLDB and return the stack and variables at breakpoints (iOS) |
-| `exec` | `box exec` | run a shell command in the project folder on the selected platform |
-| `why` | `box why` | where, why and fix for a failed job |
-| `logs`, `stop` | `box logs`, `box cancel` | a job's output, stop a job or the open app |
-| `status`, `usage`, `topup` | `box status`, `box usage`, `box topup` | balance and running jobs, charges, the top-up link |
-| `login` | `box login` | GitHub sign-in |
-| `report_problem` | `box feedback` | tell us when something on our side is wrong |
-
-`box --help` and `box <command> --help` list every option. `--json` prints machine-readable output. Exit codes: 0 ok, 1 your build or tests failed, 2 bad usage or a local problem, 3 our side or your account.
-
-## How it works
-
-`box` sends the project folder (changed files only, `.gitignore` respected, `.env` never sent) to our machines and runs the job there: Xcode on a real Mac. Results are saved under `.box/out/<job>/` in your project. When a command fails, box sends a short error report (command, exit code, timings, version, OS, error code; no code, file contents, paths or environment values); turn it off with `box telemetry off`, `BOX_TELEMETRY=0` or `DO_NOT_TRACK=1`.
+`run` first makes the files in the sandbox match your clone. Files that look like secrets, such as `.env` and signing keys, are not sent. The sandbox is billed like any other job until you stop it, or until it has been idle for 30 minutes (`--idle-minutes` changes this).
 
 ## Pricing
 
-Each GitHub organization gets $10 of Mac time free every month (it does not roll over). After that it is prepaid: top up at least $5, and iOS build and test time costs $0.05 per minute, billed by the second. Jobs are billed to a GitHub organization; put personal repositories in an organization. `box status` shows your balance, and https://xenobox.dev lists the prices.
+You pay after use, only for the Mac time your jobs take. Prices are at [docs.xenobox.dev/reference/pricing](https://docs.xenobox.dev/reference/pricing). An organization owner or admin manages billing at [xenobox.dev/usage](https://xenobox.dev/usage).
 
-## This repository
+## Help
 
-The open parts of box: the Claude Code plugin (`.claude-plugin/`, `skills/`, `.mcp.json`), the Codex plugin (`.codex-plugin/`, `.agents/plugins/`), the `@xenoci/box` npm package (`npm/`, which carries the CLI binaries inside the package, checked against SHA256SUMS when it is published), the MCP Registry entry (`server.json`), `install.sh` and `install.ps1`. The CLI source and the service are not published here.
+Docs are at [docs.xenobox.dev](https://docs.xenobox.dev). Report bugs in [Issues](https://github.com/xenobox-dev/box-cli/issues) or write to [support@xenobox.dev](mailto:support@xenobox.dev). For security problems, see [SECURITY.md](SECURITY.md).
 
-Report bugs and ask questions in [Issues](https://github.com/Xeno-CI/box-cli/issues), or run `box feedback "<note>"` to send a note with your last job attached. By using box you agree to the [Terms](https://xenobox.dev/terms) and [Privacy Policy](https://xenobox.dev/privacy). box is made by IDEALAB. MIT licensed.
+This repository holds the `@xenoci/box` npm package and its release workflows. The CLI source is not published here.
+
+By using XenoBox you agree to the [Terms](https://xenobox.dev/terms) and [Privacy Policy](https://xenobox.dev/privacy). XenoBox is made by IDEALAB. The files in this repository are MIT licensed.
 
 ---
 
-Apple, Mac, macOS, iPhone, Xcode, Swift and SwiftUI are trademarks of Apple Inc., registered in the U.S. and other countries and regions. box is an independent service and is not affiliated with, sponsored or endorsed by Apple Inc.
+Apple, Mac, macOS and Xcode are trademarks of Apple Inc., registered in the U.S. and other countries and regions. XenoBox is an independent service and is not affiliated with, sponsored or endorsed by Apple Inc.

@@ -1,13 +1,31 @@
 # @xenoci/box
 
-The box CLI and MCP server for coding agents: build, test, screenshot and drive iOS and macOS apps from Windows, Linux or macOS. iOS jobs run in Xcode on a real Mac.
+The XenoBox CLI. `xenobox` moves the macOS jobs of your GitHub Actions workflows to XenoBox Macs, shows why a job failed, and shows what it cost.
 
-```json
-{ "mcpServers": { "box": { "command": "npx", "args": ["-y", "@xenoci/box", "mcp"] } } }
+```sh
+npm install -g @xenoci/box
+xenobox init
 ```
 
-`npx -y @xenoci/box <command>` runs any box command; to keep `box` on your PATH without `sudo`, run `npm install -g --prefix ~/.local @xenoci/box` (it lands in `~/.local/bin/box`). The package carries the box binaries for Windows, Linux and macOS (x64 and arm64) with their SHA256SUMS, so nothing else is downloaded and no install script runs; the package version is the box version. Update with the same `npm install` line and `@latest`.
+Run `xenobox init` in a clone of a repository that belongs to a GitHub organization. It signs you in with GitHub and changes the `macos-*` jobs in `.github/workflows` to:
 
-Docs and source of this package: https://github.com/Xeno-CI/box-cli · Setup: https://xenobox.dev/setup
+```yaml
+runs-on: xenobox-macos-latest
+```
 
-Apple, Mac, macOS, iPhone and Xcode are trademarks of Apple Inc., registered in the U.S. and other countries and regions. box is an independent service and is not affiliated with, sponsored or endorsed by Apple Inc.
+| Command | What it does |
+|---|---|
+| `xenobox login`, `logout`, `whoami` | Sign in with GitHub, sign out, show the current user and organization |
+| `xenobox init`, `migrate` | Move the macOS jobs of a repository; `migrate --dry-run` only shows the changes |
+| `xenobox jobs`, `logs` | Recent jobs, and why a job failed |
+| `xenobox usage`, `bill`, `status` | Usage and cost, this month's bill, and whether jobs can start |
+| `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
+
+The package holds the binaries for Windows, Linux and macOS (x64 and arm64) with their SHA256SUMS. It has no install script and downloads nothing else. The package version is the CLI version.
+
+- Docs: https://docs.xenobox.dev
+- Setup for coding agents: https://docs.xenobox.dev/start.md
+- Package source: https://github.com/xenobox-dev/box-cli
+- Support: support@xenobox.dev
+
+Apple, Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. XenoBox is an independent service and is not affiliated with, sponsored or endorsed by Apple Inc.

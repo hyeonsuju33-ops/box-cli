@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please email help@xenobox.dev with `[security]` in the subject line.
+Please email support@xenobox.dev with `[security]` in the subject line.
 Do not open a public GitHub issue for security problems.
 
 We reply within 3 business days of receiving your report.
@@ -14,9 +14,8 @@ still happens on the latest version before reporting.
 
 ## Scope
 
-- The Claude Code and Codex plugins in this repository
 - The npm package `@xenoci/box`
-- The `box` CLI
+- The `xenobox` CLI
 
-Problems with the box service itself (xenobox.dev) can be reported to the same
+Problems with the XenoBox service itself (xenobox.dev) can be reported to the same
 address.

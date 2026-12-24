@@ -1,8 +1,7 @@
 {
   "name": "@xenoci/box",
   "version": "0.1.46",
-  "description": "box CLI and MCP server: iOS and macOS app builds and tests for your coding agent, from any machine. The binaries ship inside this package.",
-  "mcpName": "io.github.Xeno-CI/box",
+  "description": "XenoBox CLI: run GitHub Actions macOS jobs on XenoBox Macs, read failed jobs and check usage",
   "bin": {
     "xenobox": "bin/box.js",
     "box": "bin/box.js"
@@ -17,16 +16,14 @@
     "node": ">=18"
   },
   "keywords": [
-    "mcp",
-    "mcp-server",
-    "ios",
+    "xenobox",
+    "github-actions",
+    "runner",
+    "ci",
     "macos",
+    "ios",
     "xcode",
-    "simulator",
-    "claude-code",
-    "codex",
-    "cursor",
-    "agents"
+    "cli"
   ],
   "homepage": "https://xenobox.dev",
   "repository": {
