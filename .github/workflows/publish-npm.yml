@@ -142,6 +142,27 @@ jobs:
             out action build; out version "$ver"; out tag next; out sha "$sha"; exit 0
           fi
           out action none
+      - uses: actions/checkout@v5
+        if: contains(fromJSON('["build","hand","promote"]'), steps.p.outputs.action)
+      - name: npm accepts this workflow before anything is built
+        if: contains(fromJSON('["build","hand","promote"]'), steps.p.outputs.action)
+        env:
+          ACTION: ${{ steps.p.outputs.action }}
+          VERSION: ${{ steps.p.outputs.version }}
+          TAG: ${{ steps.p.outputs.tag }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          note="$RUNNER_TEMP/publisher.md"
+          code=0
+          bash npm/check-publisher.sh > "$note" || code=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < "$note"
+          if [ "$code" = 3 ] && [ "$ACTION" = build ]; then
+            printf '\n%s\n' "$RUN_URL" >> "$note"
+            gh issue create -R "$GITHUB_REPOSITORY" --title "Automatic release $VERSION ($TAG) failed" --body-file "$note"
+          fi
+          exit "$code"
 
   build:
     needs: plan
@@ -233,7 +254,7 @@ jobs:
 
   publish:
     needs: [plan, build]
-    if: ${{ !cancelled() && (needs.plan.outputs.action == 'hand' || needs.plan.outputs.action == 'promote' || (needs.plan.outputs.action == 'build' && needs.build.result == 'success')) }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.plan.outputs.action == 'hand' || needs.plan.outputs.action == 'promote' || (needs.plan.outputs.action == 'build' && needs.build.result == 'success')) }}
     runs-on: ubuntu-latest
     env:
       ACTION: ${{ needs.plan.outputs.action }}
@@ -356,7 +377,7 @@ jobs:
 
   build-failed:
     needs: [plan, build]
-    if: failure() && needs.plan.outputs.action == 'build'
+    if: failure() && needs.plan.result == 'success' && needs.plan.outputs.action == 'build'
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
