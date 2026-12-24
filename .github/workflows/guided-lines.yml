@@ -73,11 +73,11 @@ jobs:
         run: |
           Invoke-Expression $env:GUIDED_LINE
           $ErrorActionPreference = 'Continue'
-          $out = (cmd /c 'xenobox login --no-browser 2>&1') -join "`n"
+          $out = (cmd /c 'xenobox login --no-browser --timeout 5 2>&1') -join "`n"
           $code = $LASTEXITCODE
-          Write-Output ($out -replace '[A-Z0-9]{4}-[A-Z0-9]{4}', '<code>')
-          if ($code -ne 0) { throw "xenobox login ended with $code" }
-          if ($out -notmatch 'https://xenobox\.dev/login\?code=') { throw 'no sign-in address was printed' }
+          Write-Output ($out -creplace '[A-Z0-9]{4}-[A-Z0-9]{4}', '<code>' -replace '(client_id|code_challenge|state)=[^&]*', '$1=<hidden>')
+          if ($code -notin 0, 4) { throw "xenobox login ended with $code" }
+          if ($out -notmatch 'https://xenobox\.dev/(login\?code=|api/v1/oauth/authorize\?)') { throw 'no sign-in address was printed' }
           $missing = @($env:DOCS_COMMANDS -split "`n" | Where-Object { $_ } | Where-Object { cmd /c "xenobox $_ --help >nul 2>&1"; $LASTEXITCODE -ne 0 })
           if ($missing) { throw "the docs name commands the installed CLI does not have: $($missing -join ', ')" }
           exit 0

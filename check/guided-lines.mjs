@@ -22,7 +22,7 @@ const consoleLine = one(bundles.flatMap((js) => [...js.matchAll(/(["'`])(curl -f
 
 const docs = await text(DOCS);
 const docsShell = one([...docs.matchAll(/^curl -fsSL https:\/\/xenobox\.dev\/\S*install\.sh \| sh.*$/gm)].map(([line]) => line), `${DOCS} (macOS and Linux)`);
-const docsPowershell = one([...docs.matchAll(/^irm https:\/\/xenobox\.dev\/\S*install\.ps1 \| iex.*$/gm)].map(([line]) => line), `${DOCS} (Windows)`);
+const docsPowershell = one([...docs.matchAll(/(?<=^|`)irm https:\/\/xenobox\.dev\/\S*install\.ps1 \| iex[^`\n]*/gm)].map(([line]) => line), `${DOCS} (Windows)`);
 const commands = new Set();
 for (const [, line] of docs.matchAll(/`(xenobox [^`]+)`/g)) commands.add(line);
 for (const [line] of docs.matchAll(/^xenobox .+$/gm)) commands.add(line);

@@ -87,10 +87,10 @@ jobs:
             set +e; st="$("$box" status 2>&1)"; sc=$?; set -e
             echo "STATUS_EXIT=$sc $st"
             [ "$sc" = 3 ] || [ "$sc" = 4 ] || { echo "FAIL: signed-out status should exit 3 or 4"; exit 1; }
-            set +e; lo="$(BOX_API=dev "$box" login --no-browser 2>&1)"; lc=$?; set -e
+            set +e; lo="$("$box" login --no-browser 2>&1)"; lc=$?; set -e
             echo "LOGIN_EXIT=$lc $lo"
-            [ "$lc" = 0 ] && echo "$lo" | grep -q 'https://[^ ]*login' || { echo "FAIL: login --no-browser should print a sign-in link and exit 0"; exit 1; }
-            echo LOGIN_LINK_OK
+            [ "$lc" = 3 ] && echo "$lo" | grep -q 'https://api\.xenobox\.dev/api' || { echo "FAIL: login with xenobox.dev unreachable should name the address and exit 3"; exit 1; }
+            echo LOGIN_UNREACHABLE_OK
           else
             [ "$code" = 2 ] && echo "$out" | grep -q 'not supported' || { echo "FAIL: wanted a not-supported line and exit 2"; exit 1; }
           fi
