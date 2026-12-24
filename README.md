@@ -49,6 +49,7 @@ To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://
 | `xenobox init` | Sign in if needed, then do what `migrate` does |
 | `xenobox migrate` | Change the macOS jobs, then check the GitHub App and the first job |
 | `xenobox jobs` | List recent jobs |
+| `xenobox runs [RUN]` | List recent workflow runs, or show every attempt of one run |
 | `xenobox logs [JOB]` | Show why a job failed and its log; without a job, the last failed one |
 | `xenobox usage` | Show jobs, minutes and cost by day |
 | `xenobox bill` | Show this month's bill; `xenobox bill payments` lists card payments |
@@ -98,6 +99,16 @@ xenobox sandbox stop "$id"
 ```
 
 `run` first makes the files in the sandbox match your clone. Files that look like secrets, such as `.env` and signing keys, are not sent. The sandbox is billed like any other job until you stop it, or until it has been idle for 30 minutes (`--idle-minutes` changes this).
+
+## Upgrading from 0.2
+
+0.3.0 works with GitHub Actions jobs only. The commands that ran work on a Mac directly, such as `build`, `test`, `run`, `exec` and `screenshot`, are gone. So are `setup` and the MCP server (`mcp`).
+
+- To build and test, run `xenobox init` and let your GitHub Actions workflow do it.
+- To run commands on a Mac before you push, use `xenobox sandbox`.
+- To see why a job failed, use `xenobox logs` instead of `why`.
+
+To stay on the old version, pin it with `npm install -g @xenoci/box@0.2.18`. In an MCP setting, change `@xenoci/box` to `@xenoci/box@0.2.18`; without a version, npx can pick 0.3.0, which has no `mcp` command. A pinned version gets no updates.
 
 ## Pricing
 
