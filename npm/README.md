@@ -19,6 +19,7 @@ runs-on: xenobox-macos-latest
 | `xenobox init`, `migrate` | Move the macOS jobs of a repository; `migrate --dry-run` only shows the changes |
 | `xenobox jobs`, `logs` | Recent jobs, and why a job failed |
 | `xenobox usage`, `bill`, `status` | Usage and cost, this month's bill, and whether jobs can start |
+| `xenobox storage list`, `storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
 
 The package holds the binaries for Windows, Linux and macOS (x64 and arm64) with their SHA256SUMS. It has no install script and downloads nothing else. The package version is the CLI version.

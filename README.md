@@ -51,8 +51,9 @@ To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://
 | `xenobox jobs` | List recent jobs |
 | `xenobox logs [JOB]` | Show why a job failed and its log; without a job, the last failed one |
 | `xenobox usage` | Show jobs, minutes and cost by day |
-| `xenobox bill` | Show this month's bill; `xenobox bill history` lists past payments |
+| `xenobox bill` | Show this month's bill; `xenobox bill payments` lists card payments |
 | `xenobox status` | Show this month's total and whether jobs can start |
+| `xenobox storage list`, `xenobox storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
 
 `xenobox <command> --help` lists the options. `--json` prints one JSON object.
