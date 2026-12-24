@@ -48,8 +48,9 @@ To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://
 | `xenobox whoami` | Show who is signed in and the current organization |
 | `xenobox init` | Sign in if needed, then do what `migrate` does |
 | `xenobox migrate` | Change the macOS jobs, then check the GitHub App and the first job |
-| `xenobox jobs` | List recent jobs |
-| `xenobox runs [RUN]` | List recent workflow runs, or show every attempt of one run |
+| `xenobox jobs` | List recent jobs; `--commit SHA` (7 to 40 characters) shows only the jobs of one commit, and `--pr N` only those of one pull request |
+| `xenobox jobs --commit SHA --wait` | Wait until every job of the commit has finished; with `--pr N`, every job of the newest commit of the pull request that has a job. See [Waiting for jobs](#waiting-for-jobs) |
+| `xenobox runs [RUN]` | List recent workflow runs, or show every attempt of one run; `xenobox runs RUN --wait` waits until its jobs have finished |
 | `xenobox logs [JOB]` | Show why a job failed, its log and where its time went; without a job, the last failed one that has not passed since |
 | `xenobox usage` | Show jobs, minutes and cost by day; `--month 2026-11` shows one month, and `--by repo`, `--by workflow` or `--by job` splits that month; only organization owners and admins |
 | `xenobox bill` | Show this month's bill, or an earlier one with `--month 2026-11`; `xenobox bill payments` lists card payments; only organization owners and admins |
@@ -61,9 +62,25 @@ To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://
 
 `xenobox <command> --help` lists the options. `--json` prints one JSON object; `sandbox ssh` does not support it.
 
-Exit codes: 0 ok, 1 some workflow files could not be read, 2 wrong usage or a problem on this computer, 3 the server, 4 not signed in. `sandbox run` exits with the exit code of your command, or 255 if it did not run.
+Exit codes: 0 ok, 1 some workflow files could not be read or a job did not pass with `--wait`, 2 wrong usage or a problem on this computer, 3 the server or no time left to wait, 4 not signed in. `sandbox run` exits with the exit code of your command, or 255 if it did not run.
 
 On a computer without a browser, `xenobox login --no-browser` prints a link to open somewhere else. If you approve on another computer, its browser ends on a page that does not load: copy that page's whole address, press Ctrl-C in the terminal, then run `xenobox login --callback "<url>"` with it.
+
+## Waiting for jobs
+
+After a push, wait for the jobs of your commit:
+
+```sh
+xenobox jobs --commit $(git rev-parse HEAD) --wait
+```
+
+`jobs --wait` needs `--commit` or `--pr`, and `runs --wait` needs a run. `--timeout` sets how many seconds to wait: 1800 by default, 21600 at most. With `--wait`, the exit code is:
+
+- 0 when every job ended with `success`, `neutral` or `skipped`.
+- 1 when a job ended in any other way, and only after every other job has finished too.
+- 3 when time ran out, or the server could not be reached or refused the request. When time ran out, the error code in `--json` is `wait_timeout`.
+
+A commit, pull request or run without a job yet is waited for, not taken as finished. A job that was run again counts by its newest attempt. Only jobs that XenoBox knows about are counted: when a job starts after another one through `needs`, GitHub may create it a moment after the first one finished. Right after a push, use `--commit` instead of `--pr`: the newest commit of the pull request that has a job can still be the one before.
 
 ## Sandbox
 
