@@ -18,9 +18,11 @@ runs-on: xenobox-macos-latest
 | `xenobox login`, `logout`, `whoami` | Sign in with GitHub, sign out, show the current user and organization |
 | `xenobox init`, `migrate` | Move the macOS jobs of a repository; `migrate --dry-run` only shows the changes |
 | `xenobox jobs`, `runs`, `logs` | Recent jobs and workflow runs, and why a job failed |
-| `xenobox usage`, `bill`, `status` | Usage and cost, this month's bill, and whether jobs can start |
+| `xenobox usage`, `bill`, `status` | Usage and cost, this month's bill, and whether jobs can start; only organization owners and admins see them |
 | `xenobox storage list`, `storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
+
+If `usage` or `bill` says that your role cannot do this, ask an organization owner or admin.
 
 Upgrading from 0.2: `build`, `test`, `mcp` and the other commands that ran work on a Mac directly are gone. Use a GitHub Actions workflow or `xenobox sandbox`. See [Upgrading from 0.2](https://github.com/xenobox-dev/box-cli#upgrading-from-02).
 

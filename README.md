@@ -51,11 +51,13 @@ To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://
 | `xenobox jobs` | List recent jobs |
 | `xenobox runs [RUN]` | List recent workflow runs, or show every attempt of one run |
 | `xenobox logs [JOB]` | Show why a job failed and its log; without a job, the last failed one |
-| `xenobox usage` | Show jobs, minutes and cost by day |
-| `xenobox bill` | Show this month's bill; `xenobox bill payments` lists card payments |
-| `xenobox status` | Show this month's total and whether jobs can start |
+| `xenobox usage` | Show jobs, minutes and cost by day; only organization owners and admins |
+| `xenobox bill` | Show this month's bill; `xenobox bill payments` lists card payments; only organization owners and admins |
+| `xenobox status` | Show this month's total and whether jobs can start; only organization owners and admins see them |
 | `xenobox storage list`, `xenobox storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
+
+If `usage` or `bill` says that your role cannot do this, ask an organization owner or admin.
 
 `xenobox <command> --help` lists the options. `--json` prints one JSON object.
 
