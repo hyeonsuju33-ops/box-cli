@@ -17,8 +17,9 @@ runs-on: xenobox-macos-latest
 |---|---|
 | `xenobox login`, `logout`, `whoami` | Sign in with GitHub, sign out, show the current user and organization |
 | `xenobox init`, `migrate` | Move the macOS jobs of a repository; `migrate --dry-run` only shows the changes |
-| `xenobox jobs`, `runs`, `logs` | Recent jobs and workflow runs, and why a job failed |
-| `xenobox usage`, `bill`, `status` | Usage and cost, this month's bill, and whether jobs can start; only organization owners and admins see them |
+| `xenobox jobs`, `runs`, `logs` | Recent jobs and workflow runs, why a job failed and where its time went |
+| `xenobox usage`, `bill` | Usage and cost, and this month's bill; `--month 2026-11` shows an earlier month; only organization owners and admins |
+| `xenobox status` | Whether jobs can start; organization owners and admins also see this month's total |
 | `xenobox storage list`, `storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
 

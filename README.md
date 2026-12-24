@@ -50,20 +50,20 @@ To have a coding agent do the move, give it [docs.xenobox.dev/start.md](https://
 | `xenobox migrate` | Change the macOS jobs, then check the GitHub App and the first job |
 | `xenobox jobs` | List recent jobs |
 | `xenobox runs [RUN]` | List recent workflow runs, or show every attempt of one run |
-| `xenobox logs [JOB]` | Show why a job failed and its log; without a job, the last failed one |
-| `xenobox usage` | Show jobs, minutes and cost by day; only organization owners and admins |
-| `xenobox bill` | Show this month's bill; `xenobox bill payments` lists card payments; only organization owners and admins |
-| `xenobox status` | Show this month's total and whether jobs can start; only organization owners and admins see them |
+| `xenobox logs [JOB]` | Show why a job failed, its log and where its time went; without a job, the last failed one that has not passed since |
+| `xenobox usage` | Show jobs, minutes and cost by day; `--month 2026-11` shows one month, and `--by repo`, `--by workflow` or `--by job` splits that month; only organization owners and admins |
+| `xenobox bill` | Show this month's bill, or an earlier one with `--month 2026-11`; `xenobox bill payments` lists card payments; only organization owners and admins |
+| `xenobox status` | Show whether jobs can start; organization owners and admins also see this month's total |
 | `xenobox storage list`, `xenobox storage delete` | List Sticky Disks and cache, or delete one item; only organization owners and admins can delete |
 | `xenobox sandbox` | Keep one job open on a Mac and run commands in it |
 
-If `usage` or `bill` says that your role cannot do this, ask an organization owner or admin.
+`--month` takes this month or one of the two before it. If `usage` or `bill` says that your role cannot do this, ask an organization owner or admin.
 
-`xenobox <command> --help` lists the options. `--json` prints one JSON object.
+`xenobox <command> --help` lists the options. `--json` prints one JSON object; `sandbox ssh` does not support it.
 
 Exit codes: 0 ok, 1 some workflow files could not be read, 2 wrong usage or a problem on this computer, 3 the server, 4 not signed in. `sandbox run` exits with the exit code of your command, or 255 if it did not run.
 
-On a computer without a browser, `xenobox login --no-browser` prints a link to open somewhere else.
+On a computer without a browser, `xenobox login --no-browser` prints a link to open somewhere else. If you approve on another computer, its browser ends on a page that does not load: copy that page's whole address, press Ctrl-C in the terminal, then run `xenobox login --callback "<url>"` with it.
 
 ## Sandbox
 
